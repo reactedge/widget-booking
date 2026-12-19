@@ -1,0 +1,33 @@
+{
+  "id": "booking",
+  "widget": "booking",
+  "description": "Allow visitors to discover appointments by service category, appointment type, week and presenter, then sign in and request a booking.",
+  "useCases": [
+    "Load the appointment categories, services and presenters associated with the configured venue.",
+    "Activate Cloudflare Turnstile verification when enabled.",
+    "Allow visitors to select an appointment category.",
+    "Allow visitors to select an appointment type associated with their chosen category.",
+    "Allow visitors to select the week in which they wish to book an appointment.",
+    "Allow visitors to select a preferred presenter or any available presenter when multiple presenters are available.",
+    "Display the selected appointment type, description and corresponding week dates.",
+    "Display appointments matching the visitor's selections, grouped by day.",
+    "Display the appointment time and associated presenter for each available appointment.",
+    "Allow visitors to change their search preferences and refresh the matching appointments.",
+    "Inform visitors when no appointments match their selections.",
+    "Allow visitors to select an appointment and review its booking details.",
+    "Allow visitors to sign in or register when authentication is required to proceed.",
+    "Allow authenticated visitors to request that their selected appointment be added to their booking cart.",
+    "Indicate when the selected appointment is already in the visitor's booking cart.",
+    "Disable the booking button while a booking request is being processed.",
+    "Inform visitors when appointment retrieval or booking submission fails."
+  ],
+  "signals": {
+    "consumes": [],
+    "emits": []
+  },
+  "runtime": {
+    "rendering": [
+      "client"
+    ]
+  }
+}
