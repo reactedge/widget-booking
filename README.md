@@ -13,7 +13,7 @@ The widget is designed for **isolation, determinism, and flexible reuse** across
 
 - Frontend booking widget source
 - Build pipeline producing `widget-*.iife.js`
-- Public embedding contract (custom element + data attributes)
+- Public contract and runtime integration schemas
 - Local development setup for the widget
 
 ---
@@ -29,38 +29,31 @@ The widget is designed for **isolation, determinism, and flexible reuse** across
 
 ## Usage
 
-Embed the widget by including the custom element and pointing it to a **versioned script URL**:
+Use this widget from `widgets/booking` in the ReactEdge platform workspace.
+The host loads [the contract](public/default.json) and supplies
+[the runtime integrations](public/reactedge-runtime.json) separately.
+The runtime example uses local services and a Turnstile test key.
+Provide your own public site key and service URLs for deployment.
 
-```html
-<div class="booking-system">
-    <bookingsystem-widget
-            data-load="eager"
-            data-src="https://widgets.example.com/widget-booking-system@X.Y.Z.iife.js"
-            data-page="request-an-appointment"
-            data-venue="green-edge"
-    ></bookingsystem-widget>
-</div>
+```ts
+import { Widget } from "@reactedge/booking";
 
-<script type="application/json" id="reactedge-config">
-    {
-        "widgets": {
-            "booking": {
-                "api": "https://<keystone-url>/api/graphql/"
-            }
-        },
-        "integrations": {
-            "cloudflare": {
-                "siteKey": "..."
-            }
-        }
-    }
-</script>
-
-<div id="security-gate" class="hidden">
-    <div class="security-veil"></div>
-    <div id="booking-turnstile"></div>
-</div>
+Widget({ container, contract, bootstrap: undefined, runtime });
 ```
+
+For platform hosts, load shared React and the Booking bundle, then call
+`window.ReactEdge_booking.mount(element, contract, undefined, runtime)`.
+The widget mounts into a shadow root and creates its own Turnstile container.
+Hosts using the old custom element must switch to this mount API.
+
+## Preview
+
+`WidgetComponent` from `@reactedge/booking/ssr` accepts a single `contract`
+prop. It renders the venue without contacting the booking service. The
+platform entry point is `renderHtml(contract)`.
+
+Run `npm run build` for the browser bundle and `npm run test:package` to
+build and check both npm entries locally.
 
 ## Design goals
 

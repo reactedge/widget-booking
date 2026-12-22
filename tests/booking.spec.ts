@@ -104,9 +104,15 @@ class BookingService {
     }
 
     async install(page: Page) {
-        await page.route("**/cdn/default.json", route => route.fulfill({json: {
-            runtime: {venue: venue.code},
-            integrations: {requires: ["cloudflare"], api: {graphql: "/test/graphql", auth: "/test"}},
+        await page.route("**/default.json", route => route.fulfill({json: {
+            data: {venue: venue.code},
+            integration: {requires: ["api", "cloudflare"]},
+        }}));
+        await page.route("**/reactedge-runtime.json", route => route.fulfill({json: {
+            integrations: {
+                api: {graphql: "/test/graphql", auth: "/test"},
+                cloudflare: {siteKey: "1x00000000000000000000AA"},
+            },
         }}));
         await page.route("**/graphql", route => this.respond(route));
         await page.route("**/auth/refresh-session", route => {
@@ -158,7 +164,7 @@ test.beforeEach(async ({page, session}) => {
     await service.install(page);
     await page.clock.setFixedTime(new Date("2026-01-05T09:00:00Z"));
     await page.goto("/?reactedge_debug=eager");
-    widget = page.locator("bookingsystem-widget").first();
+    widget = page.locator("booking-widget").first();
     await expect(widget).toBeAttached();
     await expect(button("Design")).toBeVisible({timeout: 4000});
     cards = widget.locator(".event-card");
