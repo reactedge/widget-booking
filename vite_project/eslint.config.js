@@ -15,6 +15,7 @@ export default defineConfig([
       reactHooks.configs.flat.recommended,
       reactRefresh.configs.vite,
     ],
+    rules: { 'max-lines-per-function': ['warn', { max: 250 }] },
     languageOptions: {
       ecmaVersion: 2020,
       globals: globals.browser,

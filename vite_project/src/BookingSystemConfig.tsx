@@ -1,119 +1,44 @@
 import {activity} from "./activity";
 import {loadContract} from "./widget-runtime/lib/contractLoader.ts";
-import type {UserConfig} from "./state/User/type.ts";
+import {resolveBookingConfig, type ResolvedBookingConfig} from "./bootstrap/config/Config.ts";
+import {parseConfig, type SchemaWidgetConfig} from "./bootstrap/config/ConfigSchema.ts";
+import {parseRuntimeConfig, type SchemaRuntimeConfig} from "./bootstrap/config/ConfigSchemaRuntime.ts";
 
-export interface BookingWidgetConfig {
-    api: string;
-    venueId: string;
-    cloudflareKey?: string;
+export {resolveWidgetConfig} from "./bootstrap/config/Config.ts";
+export type {BookingWidgetConfig, ResolvedBookingConfig} from "./bootstrap/config/Config.ts";
+
+export async function readWidgetConfig(hostElement: HTMLElement): Promise<ResolvedBookingConfig> {
+    const contract = await loadContract(hostElement).then(
+        parseConfig,
+        () => readFallbackWidgetConfig(hostElement)
+    );
+    const resolved = resolveBookingConfig(contract, readIntegrationConfig());
+    activity('bootstrap', 'Widget config', {venueId: resolved.booking.venueId});
+    return resolved;
 }
 
-export interface ResolvedBookingConfig {
-    booking: BookingWidgetConfig;
-    user: UserConfig
-}
-
-interface BookingConfig {
-    runtime: {
-        venue: string
-    };
-    integrations: {
-        api?: {
-            graphql: string;
-            auth: string;
-        },
-        requires: ["cloudflare"]
-    };
-}
-
-interface BookingIntegrationConfig {
-    integrations: {
-        cloudflare: {
-            siteKey: string;
-        }
-    }
-}
-
-export async function readWidgetConfig(
-    hostElement: HTMLElement
-): Promise<ResolvedBookingConfig> {
-
-    let contract = null
+function readJson(script: Element, name: string): unknown {
     try {
-        contract = await loadContract(hostElement);
-    } catch (e) {
-        contract = readFallbackWidgetConfig(hostElement)
+        return JSON.parse(script.textContent ?? "");
+    } catch {
+        throw new Error(`BookingWidget: ${name} contains invalid JSON`);
     }
-
-    const runtime = readIntegrationConfig();
-    const resolved = resolveWidgetConfig(contract, runtime);
-
-    activity('bootstrap', 'Widget config', resolved);
-
-    return Object.freeze(resolved);
 }
 
-export function resolveWidgetConfig(contract: BookingConfig, runtime: BookingIntegrationConfig) {
-    const config = {
-        booking: {
-            api: contract.integrations.api!.graphql,
-            venueId: contract.runtime.venue,
-            cloudflareKey: runtime.integrations?.cloudflare?.siteKey,
-        },
-        user: {
-            auth: contract.integrations.api!.auth,
-        }
-    }
-
-    activity('bootstrap', 'Widget config', config);
-
-    return Object.freeze(config);
-}
-
-export function readFallbackWidgetConfig(hostElement: HTMLElement): BookingConfig {
-    const configScript = hostElement.querySelector<HTMLScriptElement>(
+export function readFallbackWidgetConfig(hostElement: HTMLElement): SchemaWidgetConfig {
+    const script = hostElement.querySelector<HTMLScriptElement>(
         'script[type="application/json"][boking-data-config]'
     );
-
-    if (!configScript) {
+    if (!script) {
         throw new Error("Booking widget requires a <script boking-data-config> block.");
     }
-
-    let config: BookingConfig;
-    try {
-        config = JSON.parse(configScript.textContent);
-    } catch {
-        throw new Error('BookingWidget: reactedge-config contains invalid JSON');
-    }
-
-    if (!config.integrations?.api?.graphql) {
-        throw new Error('BookingWidget: booking.api missing in global config');
-    }
-
-    if (!config.integrations?.api?.auth) {
-        throw new Error('BookingWidget: booking.auth missing in global config');
-    }
-
-    return config;
+    return parseConfig(readJson(script, "reactedge-config"));
 }
 
-export function readIntegrationConfig(): BookingIntegrationConfig {
-    const configScript = document.getElementById('reactedge-runtime');
-
-    if (!configScript) {
+export function readIntegrationConfig(): SchemaRuntimeConfig {
+    const script = document.getElementById('reactedge-runtime');
+    if (!script) {
         throw new Error("Booking widget requires a <script id='reactedge-runtime'> block.");
     }
-
-    let config: BookingIntegrationConfig;
-    try {
-        config = JSON.parse(configScript.textContent);
-    } catch {
-        throw new Error('BookingWidget: reactedge-runtime contains invalid JSON');
-    }
-
-    if (!config.integrations?.cloudflare?.siteKey) {
-        throw new Error('BookingWidget: cloudflare missing in reactedge-runtime');
-    }
-
-    return config;
+    return parseRuntimeConfig(readJson(script, "reactedge-runtime"));
 }

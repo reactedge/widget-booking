@@ -4,7 +4,14 @@ import pkg from './package.json'
 import { manifestPlugin } from './manifestPlugin'
 
 const widgetName = 'booking';
-export default defineConfig({
+export default defineConfig(({ isSsrBuild }) => isSsrBuild ? {
+  publicDir: false,
+  plugins: [react()],
+  build: {
+    outDir: 'dist-ssr',
+    rollupOptions: { input: { render: 'src/bootstrap/ssr/render.tsx', ssr: 'api/ssr.tsx' } },
+  },
+} : {
   plugins: [
     react(),
     manifestPlugin({ widgetName }),
@@ -17,6 +24,7 @@ export default defineConfig({
     cssCodeSplit: true,
     emptyOutDir: false,
     lib: {
+      name: 'BookingWidget',
       entry: "src/widget.ts",
       fileName: () => `widget-${widgetName}@${pkg.version}.iife.js`,
       formats: ["iife"],

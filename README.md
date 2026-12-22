@@ -62,6 +62,18 @@ Embed the widget by including the custom element and pointing it to a **versione
 </div>
 ```
 
+## Contract preview
+
+From `vite_project`, run `npm ci` and `npx vite build --ssr`. The server build exports
+`renderHtml(contract)` from `dist-ssr/render.js` and the React component
+`WidgetComponent` from `dist-ssr/ssr.js`. Pass the same contract as
+`public/cdn/default.json` to either entry.
+
+The preview shows the venue code without contacting the booking service.
+Both paths validate `runtime.venue`, the GraphQL and authentication endpoints,
+and the Cloudflare declaration. Only the browser reads the Cloudflare site key
+from the host’s `reactedge-runtime` script.
+
 ## Design goals
 
 This widget is intentionally designed around the following constraints:
