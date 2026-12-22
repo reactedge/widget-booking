@@ -1,0 +1,11 @@
+{
+  "integrations": {
+    "api": {
+      "graphql": "http://booking-api.local/api/graphql",
+      "auth": "http://auth-bridge.southerndemo.com"
+    },
+    "cloudflare": {
+      "siteKey": "1x00000000000000000000AA"
+    }
+  }
+}

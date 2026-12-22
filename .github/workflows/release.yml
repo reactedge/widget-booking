@@ -10,25 +10,36 @@ jobs:
   release:
     runs-on: ubuntu-latest
     environment: reactedge
-    env:
-      WIDGET_NAME: booking
 
     steps:
-      - name: Checkout
+      - name: Checkout shared build resources
         uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
         with:
-          node-version: 20
+          repository: reactedge/platform
+          ref: a0545605a0f0352dbe01d1bac5d9ec1604ae56cf
+          sparse-checkout: |
+            packages/widget-build/shared-resources
+            tsconfig.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
 
-      - name: Install dependencies
-        working-directory: vite_project
-        run: npm install
+      - name: Checkout Booking
+        uses: actions/checkout@v4
+        with:
+          path: widgets/booking
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
 
       - name: Build widget
-        working-directory: vite_project
-        run: npm run build
+        working-directory: widgets/booking
+        run: |
+          npm ci --workspaces=false
+          ln -s widgets/booking/node_modules ../../node_modules
+          npm run build
+          npm run test:package
 
       - name: Setup SSH
         run: |
@@ -43,31 +54,13 @@ jobs:
 
           ssh-keyscan -H "${{ secrets.WIDGET_SSH_HOST }}" >> ~/.ssh/known_hosts
 
-      - name: Prepare artifact
-        id: prepare_artifact
-        run: |
-          chmod +x scripts/build-widget.sh
-          ./scripts/build-widget.sh ${WIDGET_NAME}
-
       - name: Publish artifact
         run: |
-          DEST="/var/www/widgets/${WIDGET_NAME}"
-
-          ssh ${{ secrets.WIDGET_SSH_USER }}@${{ secrets.WIDGET_SSH_HOST }} \
-          "mkdir -p $DEST"
-      
-          FILE="${{ steps.prepare_artifact.outputs.file }}"
-      
-          if [ -z "$FILE" ]; then
-            echo "ERROR: file output is empty"
-            exit 1
-          fi
-      
+          DEST="/var/www/widgets/booking"
+          REMOTE="${{ secrets.WIDGET_SSH_USER }}@${{ secrets.WIDGET_SSH_HOST }}"
+          ssh "$REMOTE" "mkdir -p $DEST/cdn"
           rsync -av --chown=www-data:www-data \
-            "$FILE" \
-            "www/widget-${WIDGET_NAME}.manifest.json" \
-            ${{ secrets.WIDGET_SSH_USER }}@${{ secrets.WIDGET_SSH_HOST }}:$DEST/
-      
-          rsync -avz \
-            www/cdn/ \
-            ${{ secrets.WIDGET_SSH_USER }}@${{ secrets.WIDGET_SSH_HOST }}:$DEST/cdn/
+            workspace/default/release/source/booking/widget-booking@*.iife.js \
+            workspace/default/release/source/booking/widget-booking.manifest.json \
+            "$REMOTE:$DEST/"
+          rsync -avz widgets/booking/public/default.json "$REMOTE:$DEST/cdn/"
